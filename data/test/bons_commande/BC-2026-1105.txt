@@ -1,0 +1,19 @@
+BON DE COMMANDE
+===============
+
+Numéro       : BC-2026-1105
+Date         : 2026-11-10
+Fournisseur  : ACME Fournitures SA
+Destinataire : Entrepôt Central Lyon
+Adresse      : 42 rue de la Logistique, 69000 Lyon
+
+ARTICLES COMMANDÉS :
+--------------------
+Référence    Désignation                   Qté commandée    Unité
+A-1032       Carton d'emballage XL         50               pièce
+B-2051       Ruban adhésif 50mm            100              rouleau
+C-3002       Film étirable 500m            20               bobine
+D-4010       Palettes bois 120x80 cm       10               pièce
+
+Délai livraison souhaité : 2026-11-15
+Conditions de paiement   : 30 jours net

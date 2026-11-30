@@ -1,0 +1,53 @@
+# Variables d'environnement et clés API (NE JAMAIS POUSSER)
+.env
+*.env
+
+# Base vectorielle ChromaDB
+chroma_db/
+
+# Données locales et historique
+data/historique/
+data/test/photos_colis/
+data/tmp_*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Environnements virtuels
+venv/
+env/
+.venv/
+.env/
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Tests coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# MLflow
+mlruns/
