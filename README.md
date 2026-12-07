@@ -2,16 +2,18 @@
 
 **Assistant multimodal et agentique de vérification des bons de livraison et de détection des colis endommagés**
 
+> Module : IA Générative Multimodale et Agentique
+
 ---
 
 ## Présentation
 
 LogiTrack automatise le contrôle de réception des livraisons grâce à un système multi-agents qui :
 
-- Lit des bons de livraison et de commande (PDF, image, texte)
+- Lit des bons de livraison et de commande (PDF, image, texte collé)
 - Analyse des photos de colis pour détecter les dommages
 - Rapproche les documents et identifie les écarts (quantités, références)
-- Recommande une décision (*accepter / sous réserve / refuser*) avec citations des règles applicables
+- Recommande une décision (*accepter / sous réserve / refuser*) avec citations des règles
 - Génère un constat de réception en PDF et un brouillon d'email de réclamation
 
 ---
@@ -20,23 +22,23 @@ LogiTrack automatise le contrôle de réception des livraisons grâce à un syst
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│                 Interface Streamlit                  │
-│          (dépôt fichiers + consultation)             │
+│              Interface Streamlit                     │
+│    (dépôt fichiers / texte / photos + résultats)    │
 └──────────────────────┬──────────────────────────────┘
                        │
            ┌───────────▼───────────┐
            │   Agent Extraction    │  ← PDF / image / texte
-           │   (OCR + LLM)        │  → JSON structuré BL + BC
+           │   (LLM Groq)         │  → JSON structuré BL + BC
            └───────────┬───────────┘
                        │
            ┌───────────▼───────────┐
            │  Agent Inspection     │  ← Photos base64
-           │  Visuelle (VLM)       │  → Dommages + gravité
+           │  Visuelle (VLM Groq)  │  → Dommages + gravité
            └───────────┬───────────┘
                        │
            ┌───────────▼───────────┐
            │  Agent Rapprochement  │  ← JSON BL + BC
-           │  (BL / BC)            │  → Liste des écarts
+           │                       │  → Liste des écarts
            └───────────┬───────────┘
                        │
            ┌───────────▼───────────┐
@@ -45,10 +47,26 @@ LogiTrack automatise le contrôle de réception des livraisons grâce à un syst
            └───────────┬───────────┘
                        │
            ┌───────────▼───────────┐
-           │   Agent Rapport       │  → PDF constat
-           │   (PDF + Email)       │  → Brouillon email
+           │   Agent Rapport       │  → PDF constat (ReportLab)
+           │   (PDF + Email)       │  → Brouillon email réclamation
            └───────────────────────┘
 ```
+
+---
+
+## Stack technique
+
+| Couche | Technologie |
+|--------|-------------|
+| Orchestration agents | LangGraph |
+| LLM texte | Groq — `openai/gpt-oss-120b` |
+| LLM vision | Groq — `qwen/qwen3.8-27b` |
+| RAG | Recherche par mots-clés (sans base vectorielle) |
+| Interface web | Streamlit |
+| Génération PDF | ReportLab |
+| Extraction PDF | PyPDF |
+| Validation données | Pydantic v2 |
+| Langage | Python 3.11+ |
 
 ---
 
@@ -57,14 +75,13 @@ LogiTrack automatise le contrôle de réception des livraisons grâce à un syst
 ### Prérequis
 
 - Python 3.11+
-- Clé API OpenAI (GPT-4o)
-- Tesseract OCR *(optionnel, pour les images scannées)*
+- Clé API **Groq** gratuite → [https://console.groq.com](https://console.groq.com)
 
 ### Étapes
 
 ```bash
 # 1. Cloner le dépôt
-git clone https://github.com/votre-org/logitrack.git
+git clone https://github.com/yazid-cr/logitrack.git
 cd logitrack
 
 # 2. Créer un environnement virtuel
@@ -77,56 +94,95 @@ pip install -r requirements.txt
 
 # 4. Configurer les variables d'environnement
 copy .env.example .env
-# Éditer .env et ajouter votre OPENAI_API_KEY
+# Ouvrir .env et renseigner GROQ_API_KEY
 ```
 
 ### Lancement
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
-L'application s'ouvre à `http://localhost:8501`
+L'application s'ouvre à **http://localhost:8501**
+
+---
+
+## Configuration `.env`
+
+```env
+GROQ_API_KEY=gsk_...            # Clé API Groq (obligatoire)
+OPENAI_API_KEY=sk-...           # Clé API OpenAI (optionnel, si LLM_PROVIDER=openai)
+LLM_PROVIDER=groq               # "groq" ou "openai"
+MODEL_NAME=openai/gpt-oss-120b  # Modèle LLM texte
+VISION_MODEL=qwen/qwen3.8-27b   # Modèle vision pour les photos
+MAX_TOKENS=4096                 # Longueur max des réponses
+TEMPERATURE=0.1                 # Factuel et déterministe
+CHROMA_PERSIST_DIR=./chroma_db  # Répertoire ChromaDB (non utilisé actuellement)
+```
+
+| Variable | Description |
+|----------|-------------|
+| `GROQ_API_KEY` | Clé API Groq — gratuite sur [console.groq.com](https://console.groq.com) |
+| `LLM_PROVIDER` | `groq` (défaut, gratuit) ou `openai` (payant) |
+| `MODEL_NAME` | Modèle pour l'extraction, le rapprochement, la décision et l'email |
+| `VISION_MODEL` | Modèle pour l'analyse des photos de colis |
+| `TEMPERATURE` | `0.1` = réponses stables et factuelles (recommandé) |
 
 ---
 
 ## Utilisation
 
 ### 1 — Nouvelle réception
-1. Déposer le **bon de livraison** (PDF ou texte)
-2. Déposer le **bon de commande** (PDF ou texte)
-3. Ajouter les **photos des colis** (optionnel)
-4. Cliquer sur **Lancer l'analyse**
+1. Coller le texte du **bon de livraison** à gauche
+2. Coller le texte du **bon de commande** à droite
+3. Ajouter des **photos des colis** (optionnel)
+4. Cliquer **🚀 Lancer l'analyse**
 
-### 2 — Consulter les résultats
+### 2 — Résultats (affichés directement)
+
 | Onglet | Contenu |
 |--------|---------|
-| 🎯 Décision | Accepter / Sous réserve / Refuser + justification |
-| 📋 Documents | Données extraites du BL et du BC |
-| ⚠️ Écarts | Différences quantités / références |
-| 📸 Dommages | État des colis photo par photo |
-| 📧 Réclamation | Brouillon d'email si nécessaire |
+| 🎯 Décision | Accepter / Sous réserve / Refuser + justification + règles |
+| 📋 Documents | JSON extrait du BL et du BC |
+| ⚠️ Écarts | Différences quantités / références manquantes / inconnues |
+| 📸 Dommages | État des colis photo par photo avec gravité |
+| 📧 Réclamation | Brouillon d'email de réclamation au transporteur |
 
 ### 3 — Télécharger le constat PDF
-Disponible en un clic depuis la page Résultats.
+Bouton de téléchargement direct sous les résultats.
 
 ### 4 — Mode Démo
-Testez sans documents réels depuis l'onglet **🧪 Démo**.
+Testez sans documents réels depuis **🧪 Démo** — BL/BC de test intégrés avec écarts volontaires.
+
+### 5 — Historique
+Consultez toutes les réceptions passées dans **📚 Historique** avec accès aux PDF.
 
 ---
 
-## Configuration
+## Exemples de test
 
-Copiez `.env.example` → `.env` et renseignez vos valeurs :
+### Exemple — Livraison avec écarts (⚠️ Sous réserve attendu)
 
-| Variable | Description | Défaut |
-|----------|-------------|--------|
-| `OPENAI_API_KEY` | Clé API OpenAI | **requis** |
-| `MODEL_NAME` | Modèle LLM | `gpt-4o` |
-| `VISION_MODEL` | Modèle vision | `gpt-4o` |
-| `EMBEDDING_MODEL` | Modèle embeddings | `text-embedding-3-small` |
-| `CHROMA_PERSIST_DIR` | Répertoire ChromaDB | `./chroma_db` |
-| `TEMPERATURE` | Température LLM | `0.1` |
+**BL :**
+```
+BON DE LIVRAISON : BL-2026-0412
+Date : 2026-11-15 | Fournisseur : ACME Fournitures SA | Transporteur : TransExpress
+A-1032  Carton XL      45  pièce
+B-2051  Ruban 50mm    100  rouleau
+F-9999  Colle 1L        5  flacon
+Poids : 320kg | Colis : 8
+```
+
+**BC :**
+```
+BON DE COMMANDE : BC-2026-1105
+Date : 2026-11-10 | Fournisseur : ACME Fournitures SA
+A-1032  Carton XL      50  pièce
+B-2051  Ruban 50mm    100  rouleau
+D-4010  Palettes bois  10  pièce
+```
+
+**Résultat :** A-1032 manquant · D-4010 absent · F-9999 non commandé → Accepté sous réserve
 
 ---
 
@@ -134,37 +190,36 @@ Copiez `.env.example` → `.env` et renseignez vos valeurs :
 
 ```
 logitrack/
-├── app.py                        # Interface Streamlit
+├── app.py                        # Interface Streamlit (4 pages)
 ├── config.py                     # Variables de configuration
 ├── requirements.txt              # Dépendances Python
-├── .env.example                  # Modèle de configuration
+├── .env.example                  # Template de configuration
+├── generate_roadmap.py           # Génération PDF feuille de route
 │
 ├── agents/
-│   ├── extraction_agent.py       # OCR + extraction structurée (LLM)
-│   ├── rapprochement_agent.py    # Comparaison BL / BC
-│   ├── inspection_agent.py       # Détection dommages (VLM)
-│   ├── rag_agent.py              # Conformité avec base de règles (RAG)
-│   └── rapport_agent.py          # Génération PDF + brouillon email
+│   ├── extraction_agent.py       # Extraction BL/BC → JSON (LLM Groq)
+│   ├── rapprochement_agent.py    # Comparaison BL/BC → écarts
+│   ├── inspection_agent.py       # Détection dommages photos (VLM Groq)
+│   ├── rag_agent.py              # Décision + règles citées (RAG)
+│   └── rapport_agent.py          # PDF constat + brouillon email
 │
 ├── graph/
 │   └── workflow.py               # Orchestration LangGraph
 │
 ├── rag/
-│   ├── knowledge_base.py         # Indexation et recherche ChromaDB
+│   ├── knowledge_base.py         # Recherche par mots-clés
 │   └── rules/
-│       └── conditions_transport.md  # Base de règles transport
+│       └── conditions_transport.md  # 8 articles de règles transport
 │
 ├── utils/
-│   ├── schemas.py                # Modèles Pydantic
-│   ├── pdf_generator.py          # Génération PDF ReportLab
-│   └── image_utils.py            # Prétraitement images + OCR
+│   ├── schemas.py                # Modèles Pydantic (BonDocument, Ecart, Dommage…)
+│   ├── pdf_generator.py          # Constat PDF ReportLab
+│   ├── image_utils.py            # Prétraitement images + extraction PDF
+│   └── llm_factory.py            # Factory Groq / OpenAI
 │
 ├── data/
-│   ├── test/
-│   │   ├── bons_livraison/       # BL de test (.txt / .pdf)
-│   │   ├── bons_commande/        # BC de test (.txt / .pdf)
-│   │   └── photos_colis/         # Photos de test
-│   └── historique/               # Rapports JSON + PDF générés
+│   ├── test/                     # BL et BC de test
+│   └── historique/               # Réceptions traitées (JSON + PDF)
 │
 └── tests/
     └── test_agents.py            # Tests unitaires (pytest)
@@ -172,57 +227,42 @@ logitrack/
 
 ---
 
-## Stack technique
+## Critères de performance
 
-| Couche | Technologie |
-|--------|-------------|
-| Orchestration agents | LangGraph |
-| LLM & Vision | GPT-4o (OpenAI) |
-| RAG vectorstore | ChromaDB + OpenAI Embeddings |
-| Interface web | Streamlit |
-| Génération PDF | ReportLab |
-| Traitement images | Pillow + OpenCV |
-| Extraction PDF | PyPDF |
-| OCR (optionnel) | Tesseract |
-| Validation données | Pydantic v2 |
-| Langage | Python 3.11+ |
+| Indicateur | Cible |
+|------------|-------|
+| Exactitude extraction BL/BC | ≥ 90 % |
+| Détection des écarts | ≥ 90 % |
+| Détection colis endommagés | ≥ 80 % |
+| Décisions conformes aux règles | ≥ 85 % |
+| Temps de traitement | < 60 s |
 
 ---
 
 ## Tests
 
 ```bash
-# Lancer les tests unitaires
 pytest tests/ -v
-
-# Lancer un test spécifique
-pytest tests/test_agents.py::test_bon_document_validation -v
 ```
 
 ---
 
-## Critères de performance (cibles du cahier des charges)
+## Générer la feuille de route PDF
 
-| Indicateur | Cible |
-|------------|-------|
-| Exactitude extraction des champs | ≥ 90 % |
-| Détection des écarts de quantité | ≥ 90 % |
-| Détection des colis endommagés (rappel) | ≥ 80 % |
-| Décisions conformes aux règles | ≥ 85 % |
-| Temps de traitement par réception | < 60 s |
+```bash
+python generate_roadmap.py
+```
+
+Le PDF est généré dans `data/feuille_de_route_logitrack.pdf`.
 
 ---
 
-## Contribuer
+## Dépôt GitHub
 
-1. Forkez le dépôt
-2. Créez une branche (`git checkout -b feature/ma-fonctionnalite`)
-3. Committez (`git commit -m "feat: description"`)
-4. Pushez (`git push origin feature/ma-fonctionnalite`)
-5. Ouvrez une Pull Request
+👉 [https://github.com/yazid-cr/logitrack](https://github.com/yazid-cr/logitrack)
 
 ---
 
 ## Licence
 
-MIT — voir `LICENSE`
+MIT

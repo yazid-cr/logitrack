@@ -8,7 +8,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from utils.image_utils import image_bytes_to_base64, preprocesser_image, extraire_texte_pdf
-from graph.workflow import executer_workflow
 
 # ── Configuration ─────────────────────────────────────────────
 st.set_page_config(
@@ -164,7 +163,8 @@ def afficher_resultats(etat: dict):
 
 
 def lancer_analyse(contenu_bl, contenu_bc, photos_b64, noms_photos, id_reception, cle="analyse"):
-    """Lance le workflow et stocke le résultat — retourne l'état ou None."""
+    """Lance le workflow et retourne l'état ou None."""
+    from graph.workflow import executer_workflow
     with st.spinner("🔄 Analyse en cours… (20–40 secondes)"):
         try:
             etat = executer_workflow(
@@ -177,7 +177,7 @@ def lancer_analyse(contenu_bl, contenu_bc, photos_b64, noms_photos, id_reception
             st.session_state["dernier_resultat"] = etat
             return etat
         except Exception as e:
-            st.error(f"❌ Erreur lors de l'analyse : {str(e)}")
+            st.error(f"❌ Erreur : {str(e)}")
             st.exception(e)
             return None
 
