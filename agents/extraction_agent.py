@@ -45,10 +45,10 @@ class ExtractionAgent:
             self._llm = get_llm()
         return self._llm
 
-    def extraire_document(self, contenu_texte: str, type_document: str = "bon de livraison") -> dict:
+    def extraire_document(self, , type_document: str = "bon de livraison") -> dict:
         messages = [
             SystemMessage(content=SYSTEM_PROMPT_EXTRACTION),
-            HumanMessage(content=f"Voici le contenu d'un {type_document} :\n\n{contenu_texte}\n\nExtrait les informations en JSON.")
+            HumanMessage(content=f"Voicontenu_texte: strci le contenu d'un {type_document} :\n\n{contenu_texte}\n\nExtrait les informations en JSON.")
         ]
         try:
             response = self.llm.invoke(messages)

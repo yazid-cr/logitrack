@@ -22,13 +22,13 @@ LogiTrack automatise le contrôle de réception des livraisons grâce à un syst
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│              Interface Streamlit                     │
+│              Interface Streamlit                    │
 │    (dépôt fichiers / texte / photos + résultats)    │
 └──────────────────────┬──────────────────────────────┘
                        │
            ┌───────────▼───────────┐
            │   Agent Extraction    │  ← PDF / image / texte
-           │   (LLM Groq)         │  → JSON structuré BL + BC
+           │   (LLM Groq)          │  → JSON structuré BL + BC
            └───────────┬───────────┘
                        │
            ┌───────────▼───────────┐

@@ -9,6 +9,7 @@ chroma_db/
 data/historique/
 data/test/photos_colis/
 data/tmp_*.pdf
+data/tmp/
 
 # Python
 __pycache__/
@@ -51,3 +52,7 @@ htmlcov/
 
 # MLflow
 mlruns/
+
+# Node / React
+frontend/node_modules/
+frontend/dist/
