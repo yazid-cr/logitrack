@@ -62,11 +62,13 @@ LogiTrack automatise le contrôle de réception des livraisons grâce à un syst
 | LLM texte | Groq — `openai/gpt-oss-120b` |
 | LLM vision | Groq — `qwen/qwen3.8-27b` |
 | RAG | Recherche par mots-clés (sans base vectorielle) |
-| Interface web | Streamlit |
+| **Interface web** | **React (Vite) + React Router** |
+| **API backend** | **FastAPI + Uvicorn** |
 | Génération PDF | ReportLab |
 | Extraction PDF | PyPDF |
 | Validation données | Pydantic v2 |
-| Langage | Python 3.11+ |
+| Langage backend | Python 3.11+ |
+| Langage frontend | JavaScript (JSX) |
 
 ---
 
@@ -75,6 +77,7 @@ LogiTrack automatise le contrôle de réception des livraisons grâce à un syst
 ### Prérequis
 
 - Python 3.11+
+- Node.js 18+
 - Clé API **Groq** gratuite → [https://console.groq.com](https://console.groq.com)
 
 ### Étapes
@@ -84,26 +87,40 @@ LogiTrack automatise le contrôle de réception des livraisons grâce à un syst
 git clone https://github.com/yazid-cr/logitrack.git
 cd logitrack
 
-# 2. Créer un environnement virtuel
+# 2. Environnement Python
 python -m venv venv
 venv\Scripts\activate        # Windows
 # source venv/bin/activate   # Linux / Mac
 
-# 3. Installer les dépendances
+# 3. Dépendances Python
 pip install -r requirements.txt
 
-# 4. Configurer les variables d'environnement
+# 4. Configuration
 copy .env.example .env
 # Ouvrir .env et renseigner GROQ_API_KEY
+
+# 5. Dépendances frontend
+cd frontend && npm install && cd ..
 ```
 
 ### Lancement
 
+**Terminal 1 — Backend FastAPI :**
 ```bash
-python -m streamlit run app.py
+python -m uvicorn api:app --reload --port 8000
 ```
 
-L'application s'ouvre à **http://localhost:8501**
+**Terminal 2 — Frontend React :**
+```bash
+cd frontend
+npm run dev
+```
+
+| Service | URL |
+|---------|-----|
+| **Interface React** | http://localhost:5173 |
+| **API FastAPI** | http://localhost:8000 |
+| **Docs API** | http://localhost:8000/docs |
 
 ---
 
@@ -190,17 +207,56 @@ D-4010  Palettes bois  10  pièce
 
 ```
 logitrack/
-├── app.py                        # Interface Streamlit (4 pages)
+├── api.py                        # Backend FastAPI (endpoints REST)
+├── app.py                        # Interface Streamlit (legacy)
 ├── config.py                     # Variables de configuration
 ├── requirements.txt              # Dépendances Python
 ├── .env.example                  # Template de configuration
 ├── generate_roadmap.py           # Génération PDF feuille de route
+│
+├── frontend/                     # Application React (Vite)
+│   ├── index.html
+│   ├── vite.config.js
+│   ├── package.json
+│   └── src/
+│       ├── main.jsx              # Point d'entrée React
+│       ├── App.jsx               # Layout + navigation React Router
+│       ├── App.css               # Styles globaux
+│       ├── api.js                # Client Axios vers FastAPI
+│       └── pages/
+│           ├── Nouvelle.jsx      # Page nouvelle réception
+│           ├── Resultats.jsx     # Page résultats (5 onglets)
+│           ├── Historique.jsx    # Page historique
+│           └── Demo.jsx          # Page démo
 │
 ├── agents/
 │   ├── extraction_agent.py       # Extraction BL/BC → JSON (LLM Groq)
 │   ├── rapprochement_agent.py    # Comparaison BL/BC → écarts
 │   ├── inspection_agent.py       # Détection dommages photos (VLM Groq)
 │   ├── rag_agent.py              # Décision + règles citées (RAG)
+│   └── rapport_agent.py          # PDF constat + brouillon email
+│
+├── graph/
+│   └── workflow.py               # Orchestration LangGraph
+│
+├── rag/
+│   ├── knowledge_base.py         # Recherche par mots-clés
+│   └── rules/
+│       └── conditions_transport.md
+│
+├── utils/
+│   ├── schemas.py                # Modèles Pydantic
+│   ├── pdf_generator.py          # Constat PDF ReportLab
+│   ├── image_utils.py            # Prétraitement images
+│   └── llm_factory.py            # Factory Groq / OpenAI
+│
+├── data/
+│   ├── test/                     # BL et BC de test
+│   └── historique/               # Réceptions traitées (JSON + PDF)
+│
+└── tests/
+    └── test_agents.py            # Tests unitaires (pytest)
+```
 │   └── rapport_agent.py          # PDF constat + brouillon email
 │
 ├── graph/
